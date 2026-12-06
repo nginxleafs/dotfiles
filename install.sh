@@ -18,6 +18,7 @@ declare -A packages=(
   [fd]=fd
   [curl]=curl
   [adblock]=python-adblock
+  [font]=ttf-iosevka-nerd
 )
 
 missing_packages=()
