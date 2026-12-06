@@ -47,6 +47,11 @@ fish -c '
   tide configure
 '
 
+noctalia msg color-scheme-set builtin Noctalia
+noctalia msg config-set theme.terminal_colors "'palette'"
+noctalia msg wallpaper-set /usr/share/noctalia/assets/noctalia-wallpaper.png
+noctalia msg templates-apply
+
 notify-send \
   -a "Dotfiles installer" \
   "Everything has been installed!" || true

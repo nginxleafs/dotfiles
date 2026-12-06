@@ -9,18 +9,10 @@ if status is-interactive
     command -v lsd &>/dev/null && alias ls="lsd"
     command -v qutebrowser &>/dev/null && alias s='qutebrowser :open'
 
-    cat ~/.cache/terminal-sequences 2>/dev/null
-
     alias i='sudo pacman -Syu'
     alias un='sudo pacman -Rns'
     alias rgdb="rust-gdb"
     alias ff='fastfetch'
-
-    function mark_prompt_start --on-event fish_prompt
-        cat ~/.cache/terminal-sequences 2>/dev/null
-        echo -en "\e]133;A\e\\"
-        printf '\ePtmux;\e\e]111\a\e\\'
-    end
 
 end
 
