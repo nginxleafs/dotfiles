@@ -51,6 +51,7 @@ noctalia msg color-scheme-set builtin Noctalia &>/dev/null
 noctalia msg config-set theme.terminal_colors "'palette'" &>/dev/null
 noctalia msg wallpaper-set /usr/share/noctalia/assets/noctalia-wallpaper.png &>/dev/null
 noctalia msg templates-apply &>/dev/null
+exec fish
 
 notify-send \
   -a "Dotfiles installer" \
