@@ -700,7 +700,7 @@ wallpaper_scheme = "vibrant"
 
     [theme.templates]
     builtin_ids = [ "foot", "gtk3", "gtk4", "niri", "qt" ]
-    community_ids = [ "telegram", "neovim", "fzf", "tmux" ]
+    community_ids = [ "telegram", "lazynvim", "fzf", "tmux" ]
     enable_builtin_templates = true
     enable_community_templates = true
 
