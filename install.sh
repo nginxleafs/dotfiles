@@ -14,7 +14,7 @@ declare -A packages=(
   [stow]=stow
   [noctalia]=noctalia
   [niri]=niri
-  [notify - send]=libnotify
+  [notify-send]=libnotify
   [fd]=fd
   [curl]=curl
 )
@@ -36,22 +36,7 @@ fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-git fetch origin
-git reset --hard origin/master
-git clean -fd
-
-# Remove existing files that conflict with files from this repository.
-# Directories and unrelated files are left untouched.
-while IFS= read -r -d '' source; do
-  relative_path=${source#./}
-  target="$HOME/$relative_path"
-
-  if [[ -e "$target" || -L "$target" ]] && [[ ! -d "$target" ]]; then
-    rm -f -- "$target"
-  fi
-done < <(find . -path './.git' -prune -o -type f -print0)
-
-stow -R -t "$HOME" --override='.*' .
+stow -R -t "$HOME" .
 
 fish -c '
   curl --fail --silent --show-error \
