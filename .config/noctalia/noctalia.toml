@@ -6,3 +6,4 @@ post_hook   = "tee /dev/pts/[0-9]* < ~/.cache/terminal-sequences"
 [theme.templates.user.qutebrowser]
 input_path  = "~/.config/noctalia/templates/qutebrowser.py"
 output_path = "~/.config/qutebrowser/noctalia/colors.py"
+
