@@ -1,9 +1,7 @@
 input {
     mouse {
-        accel-speed -0.3
+        accel-speed 0
         accel-profile "flat"
-        natural-scroll
-        left-handed
     }
     touchpad {
         tap

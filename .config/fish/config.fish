@@ -7,7 +7,7 @@ if status is-interactive
 
     command -v zoxide &>/dev/null && zoxide init fish | source
     command -v lsd &>/dev/null && alias ls="lsd"
-    command -v qutebrowser &>/dev/null && alias s='qutebrowser --search'
+    command -v qutebrowser &>/dev/null && alias s='qutebrowser :open'
 
     cat ~/.cache/terminal-sequences 2>/dev/null
 

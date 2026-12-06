@@ -1,48 +1,54 @@
-#!/bin/bash
+#!/usr/bin/env bash
+
+set -euo pipefail
 
 has_command() {
-  command -v "$1" >/dev/null 2>&1
+    command -v "$1" >/dev/null 2>&1
 }
 
-programs=(
-  git
-  nvim
-  fish
-  tmux
-  stow
-  noctalia
-  niri
-  libnotify
+declare -A packages=(
+    [git]=git
+    [nvim]=neovim
+    [fish]=fish
+    [tmux]=tmux
+    [stow]=stow
+    [noctalia]=noctalia
+    [niri]=niri
+    [notify-send]=libnotify
+    [fd]=fd
 )
 
-missing=()
+missing_packages=()
 
-for program in "${programs[@]}"; do
-  if ! has_command "$program"; then
-    missing+=("$program")
-  fi
+for command_name in "${!packages[@]}"; do
+    if ! has_command "$command_name"; then
+        missing_packages+=("${packages[$command_name]}")
+    fi
 done
 
-if ((${#missing[@]} > 0)); then
-  echo "Installing: ${missing[*]}"
-  sudo pacman -S --needed "${missing[@]}"
+if ((${#missing_packages[@]} > 0)); then
+    printf 'Installing: %s\n' "${missing_packages[*]}"
+    sudo pacman -Syu --needed "${missing_packages[@]}"
 else
-  echo "All programs installed."
+    echo "All programs installed."
 fi
 
-rm -rf ~/dotfiles -i
-git clone https://github.com/nginxleafs/dotfiles.git ~/dotfiles
-cd ~/dotfiles
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+
+git fetch origin
+git reset --hard origin/master
+git clean -fd
+
 stow -R -t "$HOME" --override='.*' .
-cd ~
-fish
-fisher install
-tide configure
 
-if [[ "$XDG_CURRENT_DESKTOP" == "niri" ]]; then
-  noctalia &
+fish -c 'fisher install && tide configure'
+
+notify-send \
+    -a "Dotfiles installer" \
+    "Everything has been installed!" || true
+
+if [[ "${XDG_CURRENT_DESKTOP:-}" == "niri" ]]; then
+    noctalia &
 else
-  niri-session -l
+    niri-session -l
 fi
-
-notify-send "Everything has been installed!"
