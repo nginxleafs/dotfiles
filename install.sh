@@ -17,6 +17,7 @@ declare -A packages=(
   [notify_send]=libnotify
   [fd]=fd
   [curl]=curl
+  [adblock]=python-adblock
 )
 
 missing_packages=()
