@@ -14,7 +14,7 @@ declare -A packages=(
   [stow]=stow
   [noctalia]=noctalia
   [niri]=niri
-  [notify-send]=libnotify
+  [notify_send]=libnotify
   [fd]=fd
   [curl]=curl
 )
