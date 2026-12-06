@@ -47,17 +47,17 @@ fish -c '
   tide configure
 '
 
-noctalia msg color-scheme-set builtin Noctalia
-noctalia msg config-set theme.terminal_colors "'palette'"
-noctalia msg wallpaper-set /usr/share/noctalia/assets/noctalia-wallpaper.png
-noctalia msg templates-apply
+noctalia msg color-scheme-set builtin Noctalia &>/dev/null
+noctalia msg config-set theme.terminal_colors "'palette'" &>/dev/null
+noctalia msg wallpaper-set /usr/share/noctalia/assets/noctalia-wallpaper.png &>/dev/null
+noctalia msg templates-apply &>/dev/null
 
 notify-send \
   -a "Dotfiles installer" \
   "Everything has been installed!" || true
 
 if [[ "${XDG_CURRENT_DESKTOP:-}" == "niri" ]]; then
-  noctalia &
+  noctalia -d &>/dev/null
 else
   niri-session -l
 fi
