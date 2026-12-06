@@ -13,6 +13,8 @@ if status is-interactive
     alias un='sudo pacman -Rns'
     alias rgdb="rust-gdb"
     alias ff='fastfetch'
+    alias da="deactivate"
+    alias ac=". .venv/bin/activate.fish"
 
 end
 
