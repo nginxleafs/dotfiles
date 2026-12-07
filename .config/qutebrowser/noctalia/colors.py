@@ -15,7 +15,7 @@ surface = "#061837"
 surface_dim = "#041025"
 surface_bright = "#0f306b"
 surface_container = "#0c2145"
-surface_container_low = "#071b40"
+surface_container_low = "#071b41"
 surface_container_lowest = "#030c1c"
 surface_container_high = "#0d2859"
 surface_container_highest = "#123168"
@@ -26,21 +26,21 @@ on_surface = "#f2f2f3"
 on_surface_variant = "#afb1b6"
 
 # Primary Colors
-primary = "#5e91ed"
+primary = "#5d91ee"
 on_primary = "#181d25"
-primary_container = "#0d3a8b"
+primary_container = "#0c3a8c"
 on_primary_container = "#d1e0fa"
 
 # Secondary Colors
-secondary = "#5f47eb"
-on_secondary = "#dbe3ee"
-secondary_container = "#1a0b75"
+secondary = "#5d46ec"
+on_secondary = "#dae2ed"
+secondary_container = "#190a75"
 on_secondary_container = "#d7d1fa"
 
 # Tertiary Colors
-tertiary = "#b147eb"
-on_tertiary = "#0c1018"
-tertiary_container = "#4f0b75"
+tertiary = "#b146ec"
+on_tertiary = "#0b1017"
+tertiary_container = "#4f0a75"
 on_tertiary_container = "#ebd1fa"
 
 # Error Colors
@@ -56,7 +56,7 @@ outline_variant = "#5e6573"
 # Special Colors
 inverse_surface = "#e3e5e8"
 inverse_on_surface = "#242628"
-inverse_primary = "#2553a7"
+inverse_primary = "#2453a8"
 
 
 # Utility function to convert a #rrggbb hex color to an rgba() string with transparency.

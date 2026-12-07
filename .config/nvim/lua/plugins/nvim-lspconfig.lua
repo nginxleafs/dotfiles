@@ -21,6 +21,15 @@ return {
       },
       -- Глобальные настройки для всех LSP (capabilities от blink.cmp и UI)
       servers = {
+        basedpyright = {
+          settings = {
+            basedpyright = {
+              analysis = {
+                typeCheckingMode = "basic",
+              },
+            },
+          },
+        },
         ["*"] = {
           capabilities = {
             textDocument = {
