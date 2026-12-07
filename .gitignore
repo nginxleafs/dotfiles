@@ -18,3 +18,7 @@
 
 .config/fish/fish_variables*
 
+.config/foot/themes/noctalia
+.config/niri/noctalia.kdl
+.config/nvim/colors/noctalia.lua
+
