@@ -27,7 +27,7 @@ order = [ "default" ]
     auto_hide = false
     auto_hide_delay_ms = 0
     auto_hide_reserve_space = false
-    background_opacity = 1.0
+    background_opacity = 0.8999999761581421
     border = "outline_variant"
     border_width = 0.0
     capsule = false
@@ -153,7 +153,7 @@ active_opacity = 1.0
 active_scale = 1.0
 auto_hide = false
 auto_hide_reveal_delay_ms = 250
-background_opacity = 0.8799999952316284
+background_opacity = 1.0
 border = "outline_variant"
 border_width = 0.0
 colorize_icons = false
@@ -193,9 +193,9 @@ smart_auto_hide = false
 
 [hooks]
 battery_charging = []
-battery_discharging = []
+battery_discharging = [ "~/dotfiles/scripts/blur_off.sh" ]
 battery_percentage_changed = []
-battery_plugged = []
+battery_plugged = [ "~/dotfiles/scripts/blur_on.sh" ]
 bluetooth_disabled = []
 bluetooth_enabled = []
 colors_changed = []
@@ -371,7 +371,7 @@ show_progress_bar = false
 width = 360
 
 [osd]
-background_opacity = 0.9700000286102295
+background_opacity = 1.0
 border = true
 border_color = "outline_variant"
 border_width = 1.0
@@ -398,7 +398,7 @@ scale = 1.0
     media = true
     media_volume = true
     nightlight = true
-    power_profile = true
+    power_profile = false
     privacy = true
     volume = true
     volume_input = true
@@ -530,7 +530,7 @@ umbriel_overview_type_to_launch_enabled = false
     session_placement = "attached"
     session_position = "auto"
     shadow = true
-    transparency_mode = "solid"
+    transparency_mode = "glass"
     wallpaper_placement = "attached"
     wallpaper_position = "auto"
     wallpaper_show_names = true
@@ -700,36 +700,36 @@ wallpaper_scheme = "vibrant"
 
     [theme.templates]
     builtin_ids = [ "foot", "gtk3", "gtk4", "niri", "qt" ]
-    community_ids = [ "telegram", "lazynvim", "fzf", "tmux" ]
+    community_ids = [ "telegram", "lazyvim", "obsidian", "fzf", "tmux" ]
     enable_builtin_templates = true
     enable_community_templates = true
 
-        [theme.templates.user.qutebrowser]
-        compare_to = ""
-        enabled = true
-        hook_async = true
-        index = 0
-        input_path = "~/.config/noctalia/templates/qutebrowser.py"
-        output_path = [ "~/.config/qutebrowser/noctalia/colors.py" ]
-        output_path_dynamic = ""
-        post_action = ""
-        post_hook = ""
-        pre_hook = ""
+    [theme.templates.user.qutebrowser]
+    compare_to = ""
+    enabled = true
+    hook_async = true
+    index = 0
+    input_path = "~/.config/noctalia/templates/qutebrowser.py"
+    output_path = [ "~/.config/qutebrowser/noctalia/colors.py" ]
+    output_path_dynamic = ""
+    post_action = ""
+    post_hook = ""
+    pre_hook = ""
 
-        [theme.templates.user.terminal-sequences]
-        compare_to = ""
-        enabled = true
-        hook_async = true
-        index = 0
-        input_path = "~/.config/noctalia/templates/terminal-sequences"
-        output_path = [ "~/.cache/terminal-sequences" ]
-        output_path_dynamic = ""
-        post_action = ""
-        post_hook = "tee /dev/pts/[0-9]* < ~/.cache/terminal-sequences"
-        pre_hook = ""
+    [theme.templates.user.terminal-sequences]
+    compare_to = ""
+    enabled = true
+    hook_async = true
+    index = 0
+    input_path = "~/.config/noctalia/templates/terminal-sequences"
+    output_path = [ "~/.cache/terminal-sequences" ]
+    output_path_dynamic = ""
+    post_action = ""
+    post_hook = "tee /dev/pts/[0-9]* < ~/.cache/terminal-sequences"
+    pre_hook = ""
 
 [wallpaper]
-directory = ""
+directory = "/home/user/Pictures/Wallpapers/wallpapers"
 directory_dark = ""
 directory_light = ""
 edge_smoothness = 0.30000001192092896
@@ -766,6 +766,10 @@ type = "active_window"
 display_mode = "graphic"
 show_label = false
 type = "battery"
+
+[widget.clock]
+format = "{:%a %H:%M}"
+type = "clock"
 
 [widget.cpu]
 stat = "cpu_usage"
