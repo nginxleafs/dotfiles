@@ -21,4 +21,5 @@
 .config/foot/themes/noctalia
 .config/niri/noctalia.kdl
 .config/nvim/colors/noctalia.lua
+.config/qutebrowser/noctalia/colors.py
 
