@@ -10,6 +10,11 @@
         }
     }
 
+    window-rule {
+      match app-id="foot"
+      opacity 0.90
+    }
+
     // Floating Noctalia settings window.
     window-rule {
         match app-id="dev.noctalia.Noctalia"
