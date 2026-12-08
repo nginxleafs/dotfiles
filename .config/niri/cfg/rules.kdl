@@ -19,6 +19,7 @@
       match app-id=r"qutebrowser"
       opacity 0.90
     }
+    
 
     // Floating Noctalia settings window.
     window-rule {
