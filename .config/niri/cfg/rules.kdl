@@ -12,7 +12,7 @@
 
     window-rule {
       match app-id="foot"
-      opacity 0.90
+      opacity 1.00
     }
 
     // Floating Noctalia settings window.

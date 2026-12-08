@@ -27,7 +27,7 @@ order = [ "default" ]
     auto_hide = false
     auto_hide_delay_ms = 0
     auto_hide_reserve_space = false
-    background_opacity = 0.8999999761581421
+    background_opacity = 1.0
     border = "outline_variant"
     border_width = 0.0
     capsule = false
@@ -446,7 +446,7 @@ niri_overview_close_on_launch_enabled = false
 niri_overview_type_to_launch_enabled = false
 offline_mode = false
 password_style = "random"
-polkit_agent = false
+polkit_agent = true
 polkit_colorize_icons = false
 popup_borders = true
 popup_shadows = true
@@ -471,7 +471,7 @@ umbriel_overview_type_to_launch_enabled = false
     speed = 1.0
 
     [shell.greeter_sync]
-    auto_sync = false
+    auto_sync = true
 
     [shell.keyboard_layout]
 
@@ -699,34 +699,34 @@ terminal_colors = "palette"
 wallpaper_scheme = "vibrant"
 
     [theme.templates]
-    builtin_ids = [ "foot", "gtk3", "gtk4", "niri", "qt" ]
+    builtin_ids = [ "foot", "gtk3", "gtk4", "luciole", "niri", "qt" ]
     community_ids = [ "telegram", "lazyvim", "obsidian", "fzf", "tmux" ]
     enable_builtin_templates = true
     enable_community_templates = true
 
-    [theme.templates.user.qutebrowser]
-    compare_to = ""
-    enabled = true
-    hook_async = true
-    index = 0
-    input_path = "~/.config/noctalia/templates/qutebrowser.py"
-    output_path = [ "~/.config/qutebrowser/noctalia/colors.py" ]
-    output_path_dynamic = ""
-    post_action = ""
-    post_hook = ""
-    pre_hook = ""
+        [theme.templates.user.qutebrowser]
+        compare_to = ""
+        enabled = true
+        hook_async = true
+        index = 0
+        input_path = "~/.config/noctalia/templates/qutebrowser.py"
+        output_path = [ "~/.config/qutebrowser/noctalia/colors.py" ]
+        output_path_dynamic = ""
+        post_action = ""
+        post_hook = ""
+        pre_hook = ""
 
-    [theme.templates.user.terminal-sequences]
-    compare_to = ""
-    enabled = true
-    hook_async = true
-    index = 0
-    input_path = "~/.config/noctalia/templates/terminal-sequences"
-    output_path = [ "~/.cache/terminal-sequences" ]
-    output_path_dynamic = ""
-    post_action = ""
-    post_hook = "tee /dev/pts/[0-9]* < ~/.cache/terminal-sequences"
-    pre_hook = ""
+        [theme.templates.user.terminal-sequences]
+        compare_to = ""
+        enabled = true
+        hook_async = true
+        index = 0
+        input_path = "~/.config/noctalia/templates/terminal-sequences"
+        output_path = [ "~/.cache/terminal-sequences" ]
+        output_path_dynamic = ""
+        post_action = ""
+        post_hook = "tee /dev/pts/[0-9]* < ~/.cache/terminal-sequences"
+        pre_hook = ""
 
 [wallpaper]
 directory = "/home/user/Pictures/Wallpapers/wallpapers"
