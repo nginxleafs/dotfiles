@@ -9,14 +9,14 @@ CHAT_MODEL="${CHAT_MODEL:-gpt-4o-mini}"
 TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-whisper-1}"
 LOCAL_WHISPER_MODEL="${LOCAL_WHISPER_MODEL:-$HOME/.local/share/whisper/models/ggml-base.bin}"
 WHISPER_CLI="${WHISPER_CLI:-/usr/bin/whisper-cli}"
-SYSTEM_PROMPT="${SYSTEM_PROMPT:-Ты — полезный ассистент. Выполни запрос пользователя и верни только ответ: без вступления, пояснений о том, что ты ИИ, и markdown-ограждений.}"
+SYSTEM_PROMPT="${SYSTEM_PROMPT:-You are a helpful assistant. Execute the user request and return only the answer: no introduction, no AI disclaimers, and no markdown fences.}"
 
 notify() {
-  notify-send --app-name="Голосовой ассистент" "$1" "${2:-}" 2>/dev/null || true
+  notify-send --app-name="Voice assistant" "$1" "${2:-}" 2>/dev/null || true
 }
 
 fail() {
-  notify "Ошибка" "$1"
+  notify "Error" "$1"
   exit 1
 }
 
@@ -33,16 +33,16 @@ load_config() {
   TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-whisper-1}"
   LOCAL_WHISPER_MODEL="${LOCAL_WHISPER_MODEL:-$HOME/.local/share/whisper/models/ggml-base.bin}"
   WHISPER_CLI="${WHISPER_CLI:-/usr/bin/whisper-cli}"
-  SYSTEM_PROMPT="${SYSTEM_PROMPT:-Ты — полезный ассистент. Выполни запрос пользователя и верни только ответ: без вступления, пояснений о том, что ты ИИ, и markdown-ограждений.}"
+  SYSTEM_PROMPT="${SYSTEM_PROMPT:-You are a helpful assistant. Execute the user request and return only the answer: no introduction, no AI disclaimers, and no markdown fences.}"
 
-  [[ -n "${OPENAI_API_KEY:-}" ]] || fail "Задайте OPENAI_API_KEY в $CONFIG_FILE"
-  [[ "${SYSTEM_PROMPT:-}" != *$'\n'* ]] || fail "SYSTEM_PROMPT в $CONFIG_FILE должен быть одной строкой."
-  command -v pw-record >/dev/null || fail "Не найдена команда pw-record (пакет pipewire)."
-  command -v curl >/dev/null || fail "Не найдена команда curl."
-  command -v python3 >/dev/null || fail "Не найдена команда python3."
-  command -v wl-copy >/dev/null || fail "Не найдена команда wl-copy (пакет wl-clipboard)."
-  command -v notify-send >/dev/null || fail "Не найдена команда notify-send (пакет libnotify)."
-  [[ -n "${XDG_RUNTIME_DIR:-}" ]] || fail "Не задан XDG_RUNTIME_DIR; запустите из графической сессии Wayland."
+  [[ -n "${OPENAI_API_KEY:-}" ]] || fail "Set OPENAI_API_KEY in $CONFIG_FILE"
+  [[ "${SYSTEM_PROMPT:-}" != *$'\n'* ]] || fail "SYSTEM_PROMPT in $CONFIG_FILE must be a single line."
+  command -v pw-record >/dev/null || fail "pw-record command not found (package pipewire)."
+  command -v curl >/dev/null || fail "curl command not found."
+  command -v python3 >/dev/null || fail "python3 command not found."
+  command -v wl-copy >/dev/null || fail "wl-copy command not found (package wl-clipboard)."
+  command -v notify-send >/dev/null || fail "notify-send command not found (package libnotify)."
+  [[ -n "${XDG_RUNTIME_DIR:-}" ]] || fail "XDG_RUNTIME_DIR is not set; run from a Wayland graphical session."
 }
 
 api_request() {
@@ -91,12 +91,12 @@ process_recording() {
     error="$(api_error "$transcript_response")"
     if [[ -x "$WHISPER_CLI" && -f "$LOCAL_WHISPER_MODEL" ]]; then
       if ! "$WHISPER_CLI" -m "$LOCAL_WHISPER_MODEL" -l auto -nt -np "$audio_file" >"$transcript_file" 2>"$STATE_DIR/whisper.log"; then
-        fail "Локальный Whisper не смог распознать аудио. Проверьте модель в $LOCAL_WHISPER_MODEL."
+        fail "Local Whisper failed to transcribe. Check model at $LOCAL_WHISPER_MODEL."
       fi
-    elif [[ "$error" == *"invalid_api_key"* || "$error" == *"API-ключ не принят"* ]]; then
-      fail "Tooken Club отклонил API-ключ. Создайте или скопируйте действующий ключ в кабинете."
+    elif [[ "$error" == *"invalid_api_key"* ]]; then
+      fail "API key rejected. Please check your credentials."
     else
-      fail "Транскрипция API: ${error:-неизвестная ошибка}. Проверьте endpoint и поддержку audio/transcriptions."
+      fail "Transcription API error: ${error:-unknown error}. Check endpoint and audio/transcriptions support."
     fi
   else
     if ! python3 - "$transcript_response" "$transcript_file" <<'PY'
@@ -112,12 +112,12 @@ with open(sys.argv[2], "w", encoding="utf-8") as target:
     target.write(text.strip())
 PY
     then
-      fail "API не вернул текст транскрипции."
+      fail "API returned no transcription text."
     fi
   fi
 
   if [[ ! -s "$transcript_file" ]]; then
-    fail "Не удалось получить текст транскрипции."
+    fail "Failed to get transcription text."
   fi
 
   if ! python3 - "$transcript_file" "$chat_request" "$SYSTEM_PROMPT" "$CHAT_MODEL" <<'PY'
@@ -130,14 +130,14 @@ request = {
     "model": sys.argv[4],
     "messages": [
         {"role": "system", "content": sys.argv[3]},
-        {"role": "user", "content": transcript},
-    ],
+        {"role": "user", "content": transcript}
+    ]
 }
 with open(sys.argv[2], "w", encoding="utf-8") as target:
     json.dump(request, target, ensure_ascii=False)
 PY
   then
-    fail "Не удалось подготовить запрос к модели."
+    fail "Failed to prepare chat request."
   fi
 
   if ! api_request "$chat_response" \
@@ -145,7 +145,7 @@ PY
     --data-binary "@$chat_request" \
     "${API_BASE_URL%/}/chat/completions"; then
     error="$(api_error "$chat_response")"
-    fail "Ошибка чат API: ${error:-неизвестная ошибка}. Проверьте ключ, баланс и модель."
+    fail "Chat API error: ${error:-unknown error}. Check key, balance, and model."
   fi
 
   if ! python3 - "$chat_response" "$answer_file" <<'PY'
@@ -154,20 +154,18 @@ import sys
 
 with open(sys.argv[1], encoding="utf-8") as source:
     data = json.load(source)
-content = data["choices"][0]["message"]["content"]
-if isinstance(content, list):
-    content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
-if not isinstance(content, str) or not content.strip():
-    raise SystemExit("The chat response contains no text")
+content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+if not content.strip():
+    raise SystemExit("The response contains no output text")
 with open(sys.argv[2], "w", encoding="utf-8") as target:
     target.write(content.strip())
 PY
   then
-    fail "API не вернул текстовый ответ."
+    fail "API returned no text answer."
   fi
 
   if ! wl-copy <"$answer_file"; then
-    fail "Ответ получен, но не скопирован. Проверьте работу wl-clipboard."
+    fail "Answer received but failed to copy. Check wl-clipboard."
   fi
 
   local answer_preview
@@ -175,7 +173,7 @@ PY
   if (($(wc -c <"$answer_file") > 500)); then
     answer_preview+="…"
   fi
-  notify "$answer_preview"
+  notify "Answer copied" "$answer_preview"
 }
 
 record_worker() {
@@ -227,14 +225,14 @@ fi
 if [[ -f "$STATE_DIR/pid" ]]; then
   worker_pid="$(<"$STATE_DIR/pid")"
   if [[ "$worker_pid" =~ ^[0-9]+$ ]] && kill -0 "$worker_pid" 2>/dev/null; then
-    kill -USR1 "$worker_pid" 2>/dev/null || fail "Не удалось остановить запись."
+    kill -USR1 "$worker_pid" 2>/dev/null || fail "Failed to stop recording."
     exit 0
   fi
   rm -f -- "$STATE_DIR/pid"
 fi
 
 if pgrep -f -- "^bash $SCRIPT_PATH --worker$" >/dev/null 2>&1; then
-  fail "Запись уже запускается. Попробуйте нажать сочетание ещё раз через секунду."
+  fail "Recording is already starting. Try again in a second."
 fi
 
 setsid bash "$SCRIPT_PATH" --worker </dev/null >/dev/null 2>&1 &
