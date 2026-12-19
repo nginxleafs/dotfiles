@@ -1,0 +1,11 @@
+# OpenAI-compatible API settings; keep the secret key only in the ignored config.
+OPENAI_BASE_URL="https://api.openai.com/v1"
+# OPENAI_API_KEY="your-api-key"
+TRANSCRIPTION_MODEL="whisper-1"
+CHAT_MODEL="gpt-4o-mini"
+
+# Optional local fallback transcription (whisper-cli + downloaded ggml model).
+# Lines below a setting are executed as Bash code, so don't paste scripts here.
+# LOCAL_WHISPER_MODEL="$HOME/.local/share/whisper/models/ggml-base.bin"
+
+SYSTEM_PROMPT="Ты — полезный ассистент. Выполни запрос пользователя и верни только ответ: без вступления, пояснений о том, что ты ИИ, и markdown-ограждений."

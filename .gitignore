@@ -16,6 +16,9 @@
 # Generated completions
 .config/fish/completions/
 
+# Local voice assistant API credentials
+.config/voice-assistant/config
+
 .config/fish/fish_variables*
 
 .config/foot/themes/noctalia

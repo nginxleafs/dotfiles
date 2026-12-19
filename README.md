@@ -22,4 +22,19 @@
   2 - Manual installation:
     Put ```.tmux.conf``` and ```.config``` to your $HOME dir.
 
+## Голосовой ассистент
+
+`Super+Alt+V` запускает/останавливает запись. После остановки аудио отправляется на совместимый с OpenAI API для распознавания, затем транскрипт — чат-модели. Ответ показывается через уведомление и копируется в Wayland clipboard.
+
+После установки dotfiles создайте конфиг. Скрипт поддерживает локальный Whisper, если API-провайдер не предоставляет транскрипцию аудио:
+
+```bash
+mkdir -p ~/.config/voice-assistant
+cp ~/.config/voice-assistant/config.example ~/.config/voice-assistant/config
+chmod 600 ~/.config/voice-assistant/config
+$EDITOR ~/.config/voice-assistant/config
+```
+
+Укажите `OPENAI_API_KEY`, `OPENAI_BASE_URL`, а также модели `TRANSCRIPTION_MODEL` и `CHAT_MODEL`, поддерживаемые вашим провайдером. Конфиг с ключом намеренно добавлен в `.gitignore`. Сочетание настроено в Niri; перечитайте конфигурацию Niri после установки.
+
 

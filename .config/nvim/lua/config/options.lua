@@ -3,7 +3,6 @@
 -- Add any additional options here
 
 vim.opt.cursorline = false
-vim.opt.guicursor = "n-v-c:ver25,i-ci:ver25,r-cr:ver25"
 
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "*",

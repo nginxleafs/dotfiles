@@ -1,0 +1,241 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/voice-assistant-${UID}"
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/voice-assistant/config"
+API_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
+CHAT_MODEL="${CHAT_MODEL:-gpt-4o-mini}"
+TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-whisper-1}"
+LOCAL_WHISPER_MODEL="${LOCAL_WHISPER_MODEL:-$HOME/.local/share/whisper/models/ggml-base.bin}"
+WHISPER_CLI="${WHISPER_CLI:-/usr/bin/whisper-cli}"
+SYSTEM_PROMPT="${SYSTEM_PROMPT:-Ты — полезный ассистент. Выполни запрос пользователя и верни только ответ: без вступления, пояснений о том, что ты ИИ, и markdown-ограждений.}"
+
+notify() {
+  notify-send --app-name="Голосовой ассистент" "$1" "${2:-}" 2>/dev/null || true
+}
+
+fail() {
+  notify "Ошибка" "$1"
+  exit 1
+}
+
+load_config() {
+  if [[ -f "$CONFIG_FILE" ]]; then
+    set -a
+    # shellcheck source=/dev/null
+    source "$CONFIG_FILE"
+    set +a
+  fi
+
+  API_BASE_URL="${OPENAI_BASE_URL:-$API_BASE_URL}"
+  CHAT_MODEL="${CHAT_MODEL:-gpt-4o-mini}"
+  TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-whisper-1}"
+  LOCAL_WHISPER_MODEL="${LOCAL_WHISPER_MODEL:-$HOME/.local/share/whisper/models/ggml-base.bin}"
+  WHISPER_CLI="${WHISPER_CLI:-/usr/bin/whisper-cli}"
+  SYSTEM_PROMPT="${SYSTEM_PROMPT:-Ты — полезный ассистент. Выполни запрос пользователя и верни только ответ: без вступления, пояснений о том, что ты ИИ, и markdown-ограждений.}"
+
+  [[ -n "${OPENAI_API_KEY:-}" ]] || fail "Задайте OPENAI_API_KEY в $CONFIG_FILE"
+  [[ "${SYSTEM_PROMPT:-}" != *$'\n'* ]] || fail "SYSTEM_PROMPT в $CONFIG_FILE должен быть одной строкой."
+  command -v pw-record >/dev/null || fail "Не найдена команда pw-record (пакет pipewire)."
+  command -v curl >/dev/null || fail "Не найдена команда curl."
+  command -v python3 >/dev/null || fail "Не найдена команда python3."
+  command -v wl-copy >/dev/null || fail "Не найдена команда wl-copy (пакет wl-clipboard)."
+  command -v notify-send >/dev/null || fail "Не найдена команда notify-send (пакет libnotify)."
+  [[ -n "${XDG_RUNTIME_DIR:-}" ]] || fail "Не задан XDG_RUNTIME_DIR; запустите из графической сессии Wayland."
+}
+
+api_request() {
+  local response_file="$1"
+  shift
+  curl --fail-with-body --silent --show-error --max-time 180 \
+    -H "Authorization: Bearer $OPENAI_API_KEY" \
+    "$@" >"$response_file"
+}
+
+api_error() {
+  python3 - "$1" <<'PY'
+import json
+import sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as source:
+        data = json.load(source)
+    error = data.get("error", data)
+    if isinstance(error, dict):
+        message = error.get("message") or error.get("code") or str(error)
+    else:
+        message = str(error)
+except Exception:
+    try:
+        with open(sys.argv[1], encoding="utf-8") as source:
+            message = source.read(500)
+    except Exception as exc:
+        message = str(exc)
+print(" ".join(message.split())[:300])
+PY
+}
+
+process_recording() {
+  local audio_file="$1"
+  local transcript_response="$STATE_DIR/transcription.json"
+  local transcript_file="$STATE_DIR/transcript.txt"
+  local chat_request="$STATE_DIR/chat-request.json"
+  local chat_response="$STATE_DIR/chat-response.json"
+  local answer_file="$STATE_DIR/answer.txt"
+
+  if ! api_request "$transcript_response" \
+    -F "model=$TRANSCRIPTION_MODEL" \
+    -F "file=@$audio_file;type=audio/wav" \
+    "${API_BASE_URL%/}/audio/transcriptions"; then
+    error="$(api_error "$transcript_response")"
+    if [[ -x "$WHISPER_CLI" && -f "$LOCAL_WHISPER_MODEL" ]]; then
+      if ! "$WHISPER_CLI" -m "$LOCAL_WHISPER_MODEL" -l auto -nt -np "$audio_file" >"$transcript_file" 2>"$STATE_DIR/whisper.log"; then
+        fail "Локальный Whisper не смог распознать аудио. Проверьте модель в $LOCAL_WHISPER_MODEL."
+      fi
+    elif [[ "$error" == *"invalid_api_key"* || "$error" == *"API-ключ не принят"* ]]; then
+      fail "Tooken Club отклонил API-ключ. Создайте или скопируйте действующий ключ в кабинете."
+    else
+      fail "Транскрипция API: ${error:-неизвестная ошибка}. Проверьте endpoint и поддержку audio/transcriptions."
+    fi
+  else
+    if ! python3 - "$transcript_response" "$transcript_file" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    data = json.load(source)
+text = data.get("text", "")
+if not isinstance(text, str) or not text.strip():
+    raise SystemExit("The transcription response contains no text")
+with open(sys.argv[2], "w", encoding="utf-8") as target:
+    target.write(text.strip())
+PY
+    then
+      fail "API не вернул текст транскрипции."
+    fi
+  fi
+
+  if [[ ! -s "$transcript_file" ]]; then
+    fail "Не удалось получить текст транскрипции."
+  fi
+
+  if ! python3 - "$transcript_file" "$chat_request" "$SYSTEM_PROMPT" "$CHAT_MODEL" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    transcript = source.read()
+request = {
+    "model": sys.argv[4],
+    "messages": [
+        {"role": "system", "content": sys.argv[3]},
+        {"role": "user", "content": transcript},
+    ],
+}
+with open(sys.argv[2], "w", encoding="utf-8") as target:
+    json.dump(request, target, ensure_ascii=False)
+PY
+  then
+    fail "Не удалось подготовить запрос к модели."
+  fi
+
+  if ! api_request "$chat_response" \
+    -H 'Content-Type: application/json' \
+    --data-binary "@$chat_request" \
+    "${API_BASE_URL%/}/chat/completions"; then
+    error="$(api_error "$chat_response")"
+    fail "Ошибка чат API: ${error:-неизвестная ошибка}. Проверьте ключ, баланс и модель."
+  fi
+
+  if ! python3 - "$chat_response" "$answer_file" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    data = json.load(source)
+content = data["choices"][0]["message"]["content"]
+if isinstance(content, list):
+    content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+if not isinstance(content, str) or not content.strip():
+    raise SystemExit("The chat response contains no text")
+with open(sys.argv[2], "w", encoding="utf-8") as target:
+    target.write(content.strip())
+PY
+  then
+    fail "API не вернул текстовый ответ."
+  fi
+
+  if ! wl-copy <"$answer_file"; then
+    fail "Ответ получен, но не скопирован. Проверьте работу wl-clipboard."
+  fi
+
+  local answer_preview
+  answer_preview="$(head -c 500 -- "$answer_file")"
+  if (($(wc -c <"$answer_file") > 500)); then
+    answer_preview+="…"
+  fi
+  notify "$answer_preview"
+}
+
+record_worker() {
+  local audio_file="$STATE_DIR/recording.wav"
+  local recorder_pid=""
+  local stop_requested=0
+
+  stop_recording() {
+    if [[ -n "$recorder_pid" ]]; then
+      kill -INT "$recorder_pid" 2>/dev/null || true
+    else
+      stop_requested=1
+    fi
+  }
+
+  trap stop_recording USR1 TERM
+  printf '%s\n' "$$" >"$STATE_DIR/pid"
+
+  pw-record --rate 16000 --channels 1 --format s16 "$audio_file" \
+    >"$STATE_DIR/recorder.log" 2>&1 &
+  recorder_pid=$!
+
+  if ((stop_requested)); then
+    stop_recording
+  fi
+  wait "$recorder_pid" || true
+  wait "$recorder_pid" 2>/dev/null || true
+  trap - USR1 TERM
+  rm -f -- "$STATE_DIR/pid"
+
+  if [[ ! -s "$audio_file" ]] || (($(wc -c <"$audio_file") < 1000)); then
+    rm -f -- "$audio_file"
+    exit 0
+  fi
+
+  process_recording "$audio_file"
+  rm -f -- "$audio_file" "$STATE_DIR"/{transcription.json,transcript.txt,chat-request.json,chat-response.json,answer.txt,recorder.log}
+}
+
+load_config
+mkdir -p -- "$STATE_DIR"
+chmod 700 -- "$STATE_DIR"
+
+if [[ "${1:-}" == "--worker" ]]; then
+  record_worker
+  exit 0
+fi
+
+if [[ -f "$STATE_DIR/pid" ]]; then
+  worker_pid="$(<"$STATE_DIR/pid")"
+  if [[ "$worker_pid" =~ ^[0-9]+$ ]] && kill -0 "$worker_pid" 2>/dev/null; then
+    kill -USR1 "$worker_pid" 2>/dev/null || fail "Не удалось остановить запись."
+    exit 0
+  fi
+  rm -f -- "$STATE_DIR/pid"
+fi
+
+if pgrep -f -- "^bash $SCRIPT_PATH --worker$" >/dev/null 2>&1; then
+  fail "Запись уже запускается. Попробуйте нажать сочетание ещё раз через секунду."
+fi
+
+setsid bash "$SCRIPT_PATH" --worker </dev/null >/dev/null 2>&1 &
+exit 0
