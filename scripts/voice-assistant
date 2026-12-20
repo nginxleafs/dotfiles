@@ -2,21 +2,19 @@
 set -Eeuo pipefail
 
 SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}")"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/voice-assistant"
 STATE_DIR="${XDG_RUNTIME_DIR:-/tmp}/voice-assistant-${UID}"
-CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/voice-assistant/config"
+CONFIG_FILE="$CONFIG_DIR/config"
+HISTORY_FILE="$CONFIG_DIR/history.json"
+MAX_HISTORY_MESSAGES=10 # 5 pairs (user + assistant)
+
 API_BASE_URL="${OPENAI_BASE_URL:-https://api.openai.com/v1}"
 CHAT_MODEL="${CHAT_MODEL:-gpt-4o-mini}"
-TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-whisper-1}"
 LOCAL_WHISPER_MODEL="${LOCAL_WHISPER_MODEL:-$HOME/.local/share/whisper/models/ggml-base.bin}"
-WHISPER_CLI="${WHISPER_CLI:-/usr/bin/whisper-cli}"
+WHISPER_CLI="${WHISPER_CLI:-whisper-cli}"
 SYSTEM_PROMPT="${SYSTEM_PROMPT:-You are a helpful assistant. Execute the user request and return only the answer: no introduction, no AI disclaimers, and no markdown fences.}"
 
-notify() {
-  notify-send --app-name="Voice assistant" "$1" "${2:-}" 2>/dev/null || true
-}
-
 fail() {
-  notify "Error" "$1"
   exit 1
 }
 
@@ -30,9 +28,10 @@ load_config() {
 
   API_BASE_URL="${OPENAI_BASE_URL:-$API_BASE_URL}"
   CHAT_MODEL="${CHAT_MODEL:-gpt-4o-mini}"
-  TRANSCRIPTION_MODEL="${TRANSCRIPTION_MODEL:-whisper-1}"
   LOCAL_WHISPER_MODEL="${LOCAL_WHISPER_MODEL:-$HOME/.local/share/whisper/models/ggml-base.bin}"
-  WHISPER_CLI="${WHISPER_CLI:-/usr/bin/whisper-cli}"
+  if ! command -v "$WHISPER_CLI" >/dev/null 2>&1 && [[ -x "/usr/bin/whisper-cli" ]]; then
+    WHISPER_CLI="/usr/bin/whisper-cli"
+  fi
   SYSTEM_PROMPT="${SYSTEM_PROMPT:-You are a helpful assistant. Execute the user request and return only the answer: no introduction, no AI disclaimers, and no markdown fences.}"
 
   [[ -n "${OPENAI_API_KEY:-}" ]] || fail "Set OPENAI_API_KEY in $CONFIG_FILE"
@@ -41,14 +40,17 @@ load_config() {
   command -v curl >/dev/null || fail "curl command not found."
   command -v python3 >/dev/null || fail "python3 command not found."
   command -v wl-copy >/dev/null || fail "wl-copy command not found (package wl-clipboard)."
-  command -v notify-send >/dev/null || fail "notify-send command not found (package libnotify)."
+  command -v wl-paste >/dev/null || fail "wl-paste command not found (package wl-clipboard)."
+  command -v zenity >/dev/null || fail "zenity command not found (package zenity)."
+  command -v "$WHISPER_CLI" >/dev/null || fail "whisper-cli command not found."
+  [[ -f "$LOCAL_WHISPER_MODEL" ]] || fail "Local Whisper model not found at $LOCAL_WHISPER_MODEL."
   [[ -n "${XDG_RUNTIME_DIR:-}" ]] || fail "XDG_RUNTIME_DIR is not set; run from a Wayland graphical session."
 }
 
 api_request() {
   local response_file="$1"
   shift
-  curl --fail-with-body --silent --show-error --max-time 180 \
+  curl --fail-with-body --silent --show-error --connect-timeout 5 --max-time 30 \
     -H "Authorization: Bearer $OPENAI_API_KEY" \
     "$@" >"$response_file"
 }
@@ -78,62 +80,88 @@ PY
 
 process_recording() {
   local audio_file="$1"
-  local transcript_response="$STATE_DIR/transcription.json"
   local transcript_file="$STATE_DIR/transcript.txt"
+  local clipboard_file="$STATE_DIR/clipboard.txt"
   local chat_request="$STATE_DIR/chat-request.json"
   local chat_response="$STATE_DIR/chat-response.json"
   local answer_file="$STATE_DIR/answer.txt"
+  local user_message_file="$STATE_DIR/user-message.txt"
 
-  if ! api_request "$transcript_response" \
-    -F "model=$TRANSCRIPTION_MODEL" \
-    -F "file=@$audio_file;type=audio/wav" \
-    "${API_BASE_URL%/}/audio/transcriptions"; then
-    error="$(api_error "$transcript_response")"
-    if [[ -x "$WHISPER_CLI" && -f "$LOCAL_WHISPER_MODEL" ]]; then
-      if ! "$WHISPER_CLI" -m "$LOCAL_WHISPER_MODEL" -l auto -nt -np "$audio_file" >"$transcript_file" 2>"$STATE_DIR/whisper.log"; then
-        fail "Local Whisper failed to transcribe. Check model at $LOCAL_WHISPER_MODEL."
-      fi
-    elif [[ "$error" == *"invalid_api_key"* ]]; then
-      fail "API key rejected. Please check your credentials."
-    else
-      fail "Transcription API error: ${error:-unknown error}. Check endpoint and audio/transcriptions support."
-    fi
-  else
-    if ! python3 - "$transcript_response" "$transcript_file" <<'PY'
-import json
+  # Get the current clipboard text (if it contains text data)
+  wl-paste -n --type text/plain >"$clipboard_file" 2>/dev/null || true
+
+  # Local transcription via whisper-cli
+  if ! "$WHISPER_CLI" -m "$LOCAL_WHISPER_MODEL" -l auto -nt -np "$audio_file" >"$transcript_file" 2>"$STATE_DIR/whisper.log"; then
+    fail "Local Whisper failed to transcribe."
+  fi
+
+  # Remove possible extra spaces and blank lines from the transcription file
+  python3 - "$transcript_file" <<'PY'
 import sys
 
-with open(sys.argv[1], encoding="utf-8") as source:
-    data = json.load(source)
-text = data.get("text", "")
-if not isinstance(text, str) or not text.strip():
-    raise SystemExit("The transcription response contains no text")
-with open(sys.argv[2], "w", encoding="utf-8") as target:
-    target.write(text.strip())
+with open(sys.argv[1], "r", encoding="utf-8") as f:
+    text = f.read().strip()
+
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    f.write(text + "\n")
 PY
-    then
-      fail "API returned no transcription text."
-    fi
-  fi
 
   if [[ ! -s "$transcript_file" ]]; then
     fail "Failed to get transcription text."
   fi
 
-  if ! python3 - "$transcript_file" "$chat_request" "$SYSTEM_PROMPT" "$CHAT_MODEL" <<'PY'
+  # Prepare the request using chat history and clipboard context
+  if ! python3 - "$transcript_file" "$clipboard_file" "$chat_request" "$SYSTEM_PROMPT" "$CHAT_MODEL" "$HISTORY_FILE" "$MAX_HISTORY_MESSAGES" "$user_message_file" <<'PY'
 import json
+import os
 import sys
 
-with open(sys.argv[1], encoding="utf-8") as source:
-    transcript = source.read()
+transcript_path = sys.argv[1]
+clipboard_path = sys.argv[2]
+request_path = sys.argv[3]
+system_prompt = sys.argv[4]
+model = sys.argv[5]
+history_path = sys.argv[6]
+max_messages = int(sys.argv[7])
+user_message_path = sys.argv[8]
+
+with open(transcript_path, encoding="utf-8") as source:
+    user_transcript = source.read().strip()
+
+clipboard_text = ""
+if os.path.exists(clipboard_path):
+    try:
+        with open(clipboard_path, encoding="utf-8") as source:
+            clipboard_text = source.read().strip()
+    except Exception:
+        pass
+
+if clipboard_text:
+    user_transcript = f"Clipboard context:\n\"\"\"\n{clipboard_text}\n\"\"\"\n\nUser request:\n{user_transcript}"
+
+with open(user_message_path, "w", encoding="utf-8") as target:
+    target.write(user_transcript)
+
+history = []
+if os.path.exists(history_path):
+    try:
+        with open(history_path, encoding="utf-8") as f:
+            history = json.load(f)
+            if not isinstance(history, list):
+                history = []
+    except Exception:
+        history = []
+
+messages = [{"role": "system", "content": system_prompt}]
+messages.extend(history[-max_messages:])
+messages.append({"role": "user", "content": user_transcript})
+
 request = {
-    "model": sys.argv[4],
-    "messages": [
-        {"role": "system", "content": sys.argv[3]},
-        {"role": "user", "content": transcript}
-    ]
+    "model": model,
+    "messages": messages
 }
-with open(sys.argv[2], "w", encoding="utf-8") as target:
+
+with open(request_path, "w", encoding="utf-8") as target:
     json.dump(request, target, ensure_ascii=False)
 PY
   then
@@ -145,35 +173,67 @@ PY
     --data-binary "@$chat_request" \
     "${API_BASE_URL%/}/chat/completions"; then
     error="$(api_error "$chat_response")"
-    fail "Chat API error: ${error:-unknown error}. Check key, balance, and model."
+    fail "Chat API error: ${error:-unknown error}."
   fi
 
-  if ! python3 - "$chat_response" "$answer_file" <<'PY'
+  # Extract the answer and update the history file
+  if ! python3 - "$chat_response" "$answer_file" "$user_message_file" "$HISTORY_FILE" "$MAX_HISTORY_MESSAGES" <<'PY'
 import json
+import os
 import sys
 
-with open(sys.argv[1], encoding="utf-8") as source:
+response_path = sys.argv[1]
+answer_path = sys.argv[2]
+user_message_path = sys.argv[3]
+history_path = sys.argv[4]
+max_messages = int(sys.argv[5])
+
+with open(response_path, encoding="utf-8") as source:
     data = json.load(source)
 content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
 if not content.strip():
     raise SystemExit("The response contains no output text")
-with open(sys.argv[2], "w", encoding="utf-8") as target:
+
+with open(answer_path, "w", encoding="utf-8") as target:
     target.write(content.strip())
+
+with open(user_message_path, encoding="utf-8") as source:
+    user_text = source.read().strip()
+
+history = []
+if os.path.exists(history_path):
+    try:
+        with open(history_path, encoding="utf-8") as f:
+            history = json.load(f)
+            if not isinstance(history, list):
+                history = []
+    except Exception:
+        history = []
+
+history.append({"role": "user", "content": user_text})
+history.append({"role": "assistant", "content": content.strip()})
+
+if len(history) > max_messages:
+    history = history[-max_messages:]
+
+os.makedirs(os.path.dirname(history_path), exist_ok=True)
+with open(history_path, "w", encoding="utf-8") as f:
+    json.dump(history, f, ensure_ascii=False, indent=2)
 PY
   then
     fail "API returned no text answer."
   fi
 
-  if ! wl-copy <"$answer_file"; then
-    fail "Answer received but failed to copy. Check wl-clipboard."
-  fi
+  # Открываем окно с прокруткой и возможностью скопировать текст
+  if zenity --text-info \
+    --title="Voice Assistant — AI Answer" \
+    --filename="$answer_file" \
+    --width=600 \
+    --height=400 2>/dev/null; then
 
-  local answer_preview
-  answer_preview="$(head -c 500 -- "$answer_file")"
-  if (($(wc -c <"$answer_file") > 500)); then
-    answer_preview+="…"
+    # Если пользователь нажал OK, копируем содержимое окна обратно в буфер обмена
+    wl-copy <"$answer_file"
   fi
-  notify "Answer copied" "$answer_preview"
 }
 
 record_worker() {
@@ -200,7 +260,6 @@ record_worker() {
     stop_recording
   fi
   wait "$recorder_pid" || true
-  wait "$recorder_pid" 2>/dev/null || true
   trap - USR1 TERM
   rm -f -- "$STATE_DIR/pid"
 
@@ -210,7 +269,7 @@ record_worker() {
   fi
 
   process_recording "$audio_file"
-  rm -f -- "$audio_file" "$STATE_DIR"/{transcription.json,transcript.txt,chat-request.json,chat-response.json,answer.txt,recorder.log}
+  rm -f -- "$audio_file" "$STATE_DIR"/{transcript.txt,clipboard.txt,chat-request.json,chat-response.json,answer.txt,user-message.txt,whisper.log,recorder.log}
 }
 
 load_config

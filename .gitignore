@@ -25,4 +25,5 @@
 .config/niri/noctalia.kdl
 .config/nvim/colors/noctalia.lua
 .config/qutebrowser/noctalia/colors.py
+.config/voice-assistant/history.json
 

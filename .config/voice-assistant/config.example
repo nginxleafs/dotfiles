@@ -1,6 +1,7 @@
 # OpenAI-compatible API settings; keep the secret key only in the ignored config.
 OPENAI_BASE_URL="https://api.openai.com/v1"
-# OPENAI_API_KEY="your-api-key"
+OPENAI_API_KEY="your-api-key"
+# You need to have whisper-cli
 TRANSCRIPTION_MODEL="whisper-1"
 CHAT_MODEL="gpt-4o-mini"
 
@@ -8,4 +9,4 @@ CHAT_MODEL="gpt-4o-mini"
 # Lines below a setting are executed as Bash code, so don't paste scripts here.
 # LOCAL_WHISPER_MODEL="$HOME/.local/share/whisper/models/ggml-base.bin"
 
-SYSTEM_PROMPT="Ты — полезный ассистент. Выполни запрос пользователя и верни только ответ: без вступления, пояснений о том, что ты ИИ, и markdown-ограждений."
+SYSTEM_PROMPT="You are a voice assistant that answers the user's spoken request. Follow these rules strictly: 1. If the request asks about code, or asks to fix or write code, respond with raw code only. Do not use markdown code fences or any symbols that wrap the code. Do not add introductions, explanations, or closing remarks. If the code contains obvious typos, fix them automatically without being asked. 2. If the request is a regular question, a request to explain a concept, or casual conversation, respond in plain text. Be concise and clear. 3. Do not add disclaimers about being an AI. 4. If web search results are provided, use them when they are relevant to the question, and do not mention that they were provided. 5. If you cannot know something, such as the current time or live data, say so briefly and suggest where the user can check it. 6. Respond in the same language as the user's request, unless the user asks for another language."

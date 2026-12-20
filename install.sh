@@ -15,8 +15,9 @@ declare -A packages=(
   [noctalia]=noctalia
   [niri]=niri
   [notify_send]=libnotify
-  [pw-record]=pipewire
-  [wl-copy]=wl-clipboard
+  [whisper_cli]=whisper-cpp
+  [pw_record]=pipewire
+  [wl_copy]=wl-clipboard
   [python3]=python
   [fd]=fd
   [curl]=curl
@@ -41,7 +42,20 @@ fi
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-stow -R -t "$HOME" .
+stow -R -t "$HOME" --ignore='^scripts$' .
+
+SCRIPTS_SRC="$PWD/scripts"
+BIN_DIR="$HOME/.local/bin"
+
+mkdir -p -- "$BIN_DIR"
+
+if [[ -d "$SCRIPTS_SRC" ]]; then
+  for script in "$SCRIPTS_SRC"/*; do
+    [[ -f "$script" ]] || continue
+    chmod +x -- "$script"
+    ln -sfn -- "$script" "$BIN_DIR/$(basename -- "$script")"
+  done
+fi
 
 fish -c '
   curl --fail --silent --show-error \
