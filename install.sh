@@ -12,6 +12,7 @@ declare -A packages=(
   [fish]=fish
   [tmux]=tmux
   [stow]=stow
+  [foot]=foot
   [noctalia]=noctalia
   [niri]=niri
   [notify_send]=libnotify
@@ -24,6 +25,8 @@ declare -A packages=(
   [zenity]=zenity
   [adblock]=python-adblock
   [font]=ttf-iosevka-nerd
+  [gcc]=gcc
+  [tree_sitter]=tree-sitter-cli
 )
 
 missing_packages=()
@@ -59,6 +62,7 @@ if [[ -d "$SCRIPTS_SRC" ]]; then
 fi
 
 if has_command fish; then
+  exec fish
   fish -c '
     if type -q curl
       curl --fail --silent --show-error \
@@ -78,7 +82,6 @@ if has_command fish; then
       if test -f ~/.config/fish/config.fish
         . ~/.config/fish/config.fish
       end
-      tide configure
     else
       echo "tide not found, skipping configure" >&2
     end
@@ -94,7 +97,6 @@ if has_command noctalia; then
   noctalia msg templates-apply &>/dev/null || true
 fi
 
-exec fish
 clear 2>/dev/null
 
 notify-send \
