@@ -31,4 +31,3 @@ if [[ -z "$text" ]]; then
 fi
 
 printf '%s' "$text" | wl-copy
-notify-send -a "OCR" "Text copied to clipboard"
