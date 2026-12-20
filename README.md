@@ -22,11 +22,11 @@
   2 - Manual installation:
     Put ```.tmux.conf``` and ```.config``` to your $HOME dir.
 
-## Голосовой ассистент
+## Voice Assistant
 
-`Super+Alt+V` запускает/останавливает запись. После остановки аудио отправляется на совместимый с OpenAI API для распознавания, затем транскрипт — чат-модели. OpenRouter Web Search доступен модели через server tool: модель сама решает, когда искать. Используется быстрый Exa engine, до 3 поисковых запросов за ответ; поиск оплачивается отдельно от токенов модели. Ответ показывается через уведомление и копируется в Wayland clipboard.
+`Super+Alt+V` starts and stops recording. After recording stops, the audio is sent to an OpenAI-compatible API for transcription, and the transcript is then sent to a chat model. The model can use OpenRouter Web Search as a server tool and decides for itself when to search. It uses the fast Exa engine, with up to 3 search queries per answer. Search is billed separately from model tokens. The answer appears in a notification and is copied to the Wayland clipboard.
 
-После установки dotfiles создайте конфиг. Скрипт поддерживает локальный Whisper, если API-провайдер не предоставляет транскрипцию аудио:
+After installing the dotfiles, create a config file. The script supports local Whisper if your API provider does not offer audio transcription:
 
 ```bash
 mkdir -p ~/.config/voice-assistant
@@ -35,6 +35,4 @@ chmod 600 ~/.config/voice-assistant/config
 $EDITOR ~/.config/voice-assistant/config
 ```
 
-Укажите `OPENAI_API_KEY`, `OPENAI_BASE_URL`, а также модели `TRANSCRIPTION_MODEL` и `CHAT_MODEL`, поддерживаемые вашим провайдером. Конфиг с ключом намеренно добавлен в `.gitignore`. Сочетание настроено в Niri; перечитайте конфигурацию Niri после установки.
-
-
+Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, and the `TRANSCRIPTION_MODEL` and `CHAT_MODEL` models supported by your provider. The config file containing the key is intentionally listed in `.gitignore`. The shortcut is configured in Niri, so reload the Niri configuration after installation.
