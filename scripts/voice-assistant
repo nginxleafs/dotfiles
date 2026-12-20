@@ -136,9 +136,12 @@ if os.path.exists(clipboard_path):
     except Exception:
         pass
 
+# Для API запроса добавляем контекст буфера, если он есть
+api_user_content = user_transcript
 if clipboard_text:
-    user_transcript = f"Clipboard context:\n\"\"\"\n{clipboard_text}\n\"\"\"\n\nUser request:\n{user_transcript}"
+    api_user_content = f"Clipboard context:\n\"\"\"\n{clipboard_text}\n\"\"\"\n\nUser request:\n{user_transcript}"
 
+# В файл user_message_path (который пойдет в историю) сохраняем ЧИСТЫЙ голос без буфера
 with open(user_message_path, "w", encoding="utf-8") as target:
     target.write(user_transcript)
 
@@ -154,7 +157,7 @@ if os.path.exists(history_path):
 
 messages = [{"role": "system", "content": system_prompt}]
 messages.extend(history[-max_messages:])
-messages.append({"role": "user", "content": user_transcript})
+messages.append({"role": "user", "content": api_user_content})
 
 request = {
     "model": model,

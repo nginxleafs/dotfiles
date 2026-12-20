@@ -21,6 +21,8 @@ binds {
     Mod+Shift+Q hotkey-overlay-title="Session Menu: noctalia sessionMenu" { spawn-sh "noctalia msg panel-toggle session"; }
     Mod+V hotkey-overlay-title="Open clipboard: noctalia clipboard" { spawn-sh "noctalia msg panel-toggle clipboard"; }
     Mod+Alt+V hotkey-overlay-title="Voice assistant: record/stop and copy answer" { spawn-sh "$HOME/.local/bin/voice-assistant"; }
+    Mod+Alt+O hotkey-overlay-title="OCR text extraction: tesseract + slurp and grim" { spawn-sh "$HOME/.local/bin/ocr"; }
+    Mod+Alt+I hotkey-overlay-title="Voice screen assistant: record/stop and copy answer" { spawn-sh "$HOME/.local/bin/imageai"; }
     
 
     // Please set the text editor of your choice.
