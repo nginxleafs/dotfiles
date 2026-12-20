@@ -58,19 +58,42 @@ if [[ -d "$SCRIPTS_SRC" ]]; then
   done
 fi
 
-fish -c '
-  curl --fail --silent --show-error \
-    https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
-  fisher install jorgebucaran/fisher
-  fisher install IlanCosman/tide@v6
-  . ~/.config/fish/config.fish
-  tide configure
-'
+if has_command fish; then
+  fish -c '
+    if type -q curl
+      curl --fail --silent --show-error \
+        https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
+    else
+      echo "curl not found, skipping fisher" >&2
+    end
 
-noctalia msg color-scheme-set builtin Noctalia &>/dev/null
-noctalia msg config-set theme.terminal_colors "'palette'" &>/dev/null
-noctalia msg wallpaper-set /usr/share/noctalia/assets/noctalia-wallpaper.png &>/dev/null
-noctalia msg templates-apply &>/dev/null
+    if type -q fisher
+      fisher install jorgebucaran/fisher
+      fisher install IlanCosman/tide@v6
+    else
+      echo "fisher not found, skipping plugins" >&2
+    end
+
+    if type -q tide
+      if test -f ~/.config/fish/config.fish
+        . ~/.config/fish/config.fish
+      end
+      tide configure
+    else
+      echo "tide not found, skipping configure" >&2
+    end
+  ' || echo "Fish setup finished with errors, continuing..." >&2
+else
+  echo "fish not found, skipping fish setup" >&2
+fi
+
+if has_command noctalia; then
+  noctalia msg color-scheme-set builtin Noctalia &>/dev/null || true
+  noctalia msg config-set theme.terminal_colors "'palette'" &>/dev/null || true
+  noctalia msg wallpaper-set /usr/share/noctalia/assets/noctalia-wallpaper.png &>/dev/null || true
+  noctalia msg templates-apply &>/dev/null || true
+fi
+
 exec fish
 clear 2>/dev/null
 
