@@ -21,6 +21,7 @@ declare -A packages=(
   [python3]=python
   [fd]=fd
   [curl]=curl
+  [zenity]=zenity
   [adblock]=python-adblock
   [font]=ttf-iosevka-nerd
 )
